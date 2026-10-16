@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: younes-ai-trial
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run check && npm test
+    startCommand: node server.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: YOUNES_PUBLIC
+        value: "1"
+      - key: YOUNES_MODEL_PROVIDER
+        value: openai
+      - key: YOUNES_MODEL_URL
+        sync: false
+      - key: YOUNES_MODEL_HTTPS_HOSTS
+        value: api.cloudflare.com
+      - key: YOUNES_MODEL_API_KEY
+        sync: false
+      - key: YOUNES_MODEL
+        value: "@cf/qwen/qwen3-30b-a3b-fp8"

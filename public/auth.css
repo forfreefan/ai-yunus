@@ -1,0 +1,17 @@
+body.auth-loading>header,body.auth-loading>.app-layout,body.signed-out>header,body.signed-out>.app-layout{display:none}
+.auth-screen{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#f7f7f8}
+.auth-screen[hidden]{display:none}
+.auth-card{width:min(100%,410px);display:flex;flex-direction:column;gap:14px;padding:30px;border:1px solid #e7e7ea;border-radius:20px;background:#fff;box-shadow:0 15px 50px #18181b10}
+.auth-card .hero-logo{align-self:center}
+.auth-card h1,.auth-card>p{text-align:center;margin:0}
+.auth-card h1{font-size:22px}
+.auth-card>p{color:#777780;line-height:1.7}
+.auth-card>.auth-security{padding:8px 10px;border-radius:9px;background:#faf5e8;color:#7c5b13;font-size:12px}
+.auth-card label{display:grid;gap:7px;font-size:13px;color:#45454d}
+.auth-card input{width:100%;min-height:44px;padding:10px 12px;border:1px solid #dedee3;border-radius:10px;font:inherit;direction:auto}
+.auth-card input:focus{outline:2px solid #615be5;outline-offset:1px}
+.auth-card .auth-message{min-height:1.5em;color:#b42318;font-size:13px}
+.auth-card button{min-height:44px}
+.auth-card .auth-toggle{border:0;background:transparent;color:#514bd2}
+.account-name{color:#64646c;font-size:12px}
+@media(max-width:600px){.auth-card{padding:24px 20px}.account-name{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

@@ -1,0 +1,6 @@
+.env
+.data/
+workspace/
+models/
+runtime/
+node_modules/

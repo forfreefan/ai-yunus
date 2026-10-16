@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#f7f7fb">
+ <title>يونس — مساعدك الذكي</title>
+ <link rel="stylesheet" href="/style.css">
+ <link rel="stylesheet" href="/chat.css">
+ <link rel="stylesheet" href="/studio.css">
+ <link rel="stylesheet" href="/auth.css">
+</head>
+<body class="auth-loading">
+ <section id="authScreen" class="auth-screen" hidden>
+  <form id="authForm" class="auth-card">
+   <div class="hero-logo">✳</div><h1 id="authTitle">تسجيل الدخول</h1>
+   <p id="authDescription">كل شخص له حساب ومحادثاته ومشاريعه الخاصة.</p>
+   <p class="auth-security">الدخول متاح على شبكة محلية موثوقة فقط؛ لا تستخدم شبكة Wi-Fi عامة.</p>
+   <label>اسم المستخدم<input id="authUsername" name="username" required minlength="3" maxlength="32" autocomplete="username"></label>
+   <label>كلمة المرور<input id="authPassword" name="password" type="password" required minlength="10" maxlength="128" autocomplete="current-password"></label>
+   <p id="authMessage" class="auth-message" role="status"></p>
+   <button id="authSubmit" class="primary" type="submit">دخول</button>
+   <button id="authToggle" class="auth-toggle" type="button">ما عندك حساب؟ أنشئ حسابًا</button>
+  </form>
+ </section>
+ <header class="topbar">
+  <a class="brand" href="/" aria-label="يونس">
+   <span class="logo">✳</span>
+   <span class="brand-copy"><strong>يونس</strong></span>
+  </a>
+  <div class="header-actions">
+   <span id="status" class="status" role="status" aria-label="حالة النموذج" title="جارٍ فحص اتصال النموذج">جارٍ فحص اتصال النموذج…</span>
+   <div class="header-utilities">
+    <button id="settingsButton" class="icon-action" type="button" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3l-.3-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.5-2.6 1.1-.9a7.7 7.7 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.3.5a7.8 7.8 0 0 1 1.6-.9l.3-1.4h3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.5 2.6-1.1.9a7.7 7.7 0 0 1 0 1.8Z"/></svg></button>
+    <button id="logout" class="icon-action" type="button" aria-label="تسجيل الخروج" title="تسجيل الخروج" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17v2H5V5h5v2"/><path d="M9 12h10m-4-4 4 4-4 4"/></svg></button>
+   </div>
+  </div>
+ </header>
+ <div class="app-layout">
+  <aside class="sidebar">
+   <button id="newChat" class="new-chat primary" type="button" aria-label="محادثة جديدة" title="محادثة جديدة"><span aria-hidden="true">＋</span></button>
+   <label class="sidebar-search"><span aria-hidden="true">⌕</span><input id="chatSearch" type="search" placeholder="ابحث في محادثاتك" aria-label="ابحث في المحادثات"></label>
+   <div class="side-heading">محادثاتك</div>
+   <nav id="chatList" class="chat-list" aria-label="المحادثات"></nav>
+   <div class="sidebar-footer">بياناتك خاصة بحسابك</div>
+  </aside>
+  <main>
+   <section id="chatView" class="chat-view">
+    <div id="messages" aria-live="polite"><div id="welcome" class="welcome"><div class="hero-logo">✳</div><h1>أهلًا، أنا يونس</h1><p>وش ودك تعرف أو تسوي اليوم؟</p><div class="examples"><button type="button" data-example="وش مباريات اليوم؟">⚽ مباريات اليوم</button><button type="button" data-example="اشرح لي فكرة الذكاء الاصطناعي ببساطة">💡 اشرح لي موضوعًا</button><button type="button" data-example="ساعدني أكتب رسالة رسمية مختصرة">✍️ اكتب لي رسالة</button></div></div></div>
+    <form id="form">
+     <div class="composer"><textarea id="prompt" rows="1" maxlength="16000" placeholder="اكتب رسالتك…" aria-label="رسالتك" required></textarea><div class="composer-foot"><span class="composer-help">Enter للإرسال · Shift+Enter لسطر جديد</span><button class="primary send-button" id="send" type="submit" aria-label="إرسال">إرسال <span aria-hidden="true">↑</span></button></div></div>
+     <p class="disclaimer">قد يخطئ الذكاء الاصطناعي. عند البحث، تُرسل العبارة إلى DuckDuckGo.</p>
+    </form>
+   </section>
+   <section id="builderView" class="builder-view" hidden>
+    <div class="builder-sidebar">
+     <div class="builder-sidebar-heading"><div><strong>مشاريعك</strong><span>ابنِ تطبيقًا وعاينه مباشرة</span></div><button id="newProject" class="icon-button" type="button" title="مشروع جديد">＋</button></div>
+     <nav id="projectList" class="project-list" aria-label="المشاريع"></nav>
+     <div class="files-heading"><strong>ملفات المشروع</strong><button id="refreshFiles" class="icon-button" type="button" title="تحديث الملفات">↻</button></div>
+     <form id="projectSearchForm" class="project-search"><input id="projectSearch" type="search" placeholder="بحث داخل الملفات…" aria-label="بحث داخل ملفات المشروع"><button type="submit" aria-label="بحث">⌕</button></form>
+     <div id="searchResults" class="search-results"></div>
+     <nav id="files" class="file-list" aria-label="ملفات المشروع"></nav>
+     <div class="project-tools"><button id="undo" type="button">↶ تراجع</button><button id="exportProject" type="button">تنزيل ZIP</button></div>
+    </div>
+    <section class="builder-center">
+     <div class="builder-top"><div><strong id="projectName">اختر مشروعًا أو أنشئ مشروعًا جديدًا</strong><span id="builderStatus">الوكيل البرمجي المحلي</span></div><button id="renameProject" type="button" disabled>إعادة تسمية</button></div>
+     <div id="builderMessages" class="builder-messages"><div class="builder-welcome"><span class="hero-logo">▦</span><h1>خلّ فكرتك تصير تطبيق</h1><p>صف التطبيق، وبيكتب يونس الملفات ويعرض المعاينة قدامك.</p><div class="examples"><button type="button" data-build-example="أنشئ تطبيق مهام عربي متجاوب بتصميم احترافي، مع إضافة المهام وإنجازها وحفظها محليًا.">قائمة مهام</button><button type="button" data-build-example="أنشئ صفحة هبوط عربية احترافية لخدمة تقنية، مع أقسام واضحة وتصميم متجاوب.">صفحة هبوط</button></div></div></div>
+     <form id="buildForm"><div class="build-composer"><textarea id="buildPrompt" rows="2" maxlength="16000" placeholder="صف التطبيق أو التعديل المطلوب…" required></textarea><div class="build-composer-foot"><label class="execution-toggle"><input id="allowExecution" type="checkbox"> السماح بتشغيل فحوصات المشروع</label><button id="stopBuild" type="button" hidden>إيقاف المهمة</button><button id="buildSend" class="primary" type="submit" disabled>ابدأ البناء ↖</button></div></div><p class="disclaimer">تنفيذ الأوامر اختياري ويعمل بصلاحيات حسابك، وليس داخل sandbox.</p></form>
+    </section>
+    <section class="workbench">
+     <div class="workbench-tabs"><button class="active" data-builder-tab="preview">معاينة</button><button data-builder-tab="code">الكود</button><button data-builder-tab="run">تشغيل</button><button id="openPreview" class="icon-button" type="button" title="فتح المعاينة في تبويب جديد">↗</button></div>
+     <div id="previewPane" class="workbench-pane"><div class="preview-toolbar"><span>المعاينة المحلية</span><button id="refreshPreview" type="button" title="تحديث المعاينة">↻</button></div><iframe id="preview" title="معاينة التطبيق" sandbox="allow-scripts" hidden></iframe><div id="previewEmpty" class="preview-empty">أنشئ مشروعًا واطلب من يونس بناء تطبيقك.<br>ستظهر معاينة الملفات الثابتة هنا.</div></div>
+     <div id="codePane" class="workbench-pane" hidden><div class="editor-toolbar"><span id="filename">اختر ملفًا من الشجرة</span><button id="saveFile" type="button" disabled>حفظ</button></div><textarea id="code" spellcheck="false" dir="ltr" placeholder="اختر ملفًا نصيًا لعرضه وتحريره"></textarea></div>
+     <div id="runPane" class="workbench-pane" hidden><p class="run-description">شغّل فحوصات محددة للمشروع بعد تفعيل الإذن. لا توجد طرفية مفتوحة.</p><div class="run-controls"><select id="command"><option>npm install</option><option>npm run build</option><option>npm test</option><option>npm run lint</option><option>git status</option></select><button id="runCommand" type="button" disabled>تشغيل</button></div><pre id="runOutput">لم يتم تشغيل أي أمر.</pre></div>
+    </section>
+   </section>
+  </main>
+ </div>
+ <dialog id="settingsDialog"><form id="settingsForm"><h2>إعداد اتصال النموذج</h2><p>شغّل نموذجًا محليًا ثم أدخل عنوانه. لا تحتاج مفتاح API.</p><label>الخدمة<select id="provider"><option value="openai">llama.cpp / OpenAI-compatible</option><option value="ollama">Ollama</option></select></label><label>عنوان الخادم<input id="baseUrl" dir="ltr" required placeholder="http://127.0.0.1:8080/v1"></label><label>اسم النموذج<input id="modelName" dir="ltr" required maxlength="160" placeholder="local-model"></label><p id="settingsResult" role="status"></p><div class="dialog-actions"><button type="button" id="closeSettings">إغلاق</button><button class="primary" type="submit">حفظ وفحص الاتصال</button></div></form></dialog>
+ <div id="toast" role="status" hidden></div>
+ <script src="/app.js"></script>
+ <script src="/builder.js"></script>
+</body>
+</html>
