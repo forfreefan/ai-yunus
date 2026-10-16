@@ -31,7 +31,7 @@ test('web search parser decodes safe DuckDuckGo links and snippets',()=>{
  assert.deepEqual(parseSearchResults(html),[{title:'مباراة اليوم & النتائج',url:'https://sports.example/match',snippet:'تفاصيل المباراة & موعدها'}]);
 });
 test('web search falls back to Bing when DuckDuckGo is unavailable',async()=>{
- const html='<li class="b_algo"><h2><a href="https://sports.example/today"><strong>مباريات</strong> اليوم</a></h2><p>مواعيد ونتائج المباريات اليوم</p></li>';
+ const target='a1'+Buffer.from('https://sports.example/today').toString('base64'),html=`<li class="b_algo"><h2><a href="https://www.bing.com/ck/a?u=${encodeURIComponent(target)}&amp;ntb=1"><strong>مباريات</strong> اليوم</a></h2><p>مواعيد ونتائج المباريات اليوم</p></li>`;
  const result=parseBingSearchResults(html);
  assert.deepEqual(result,[{title:'مباريات اليوم',url:'https://sports.example/today',snippet:'مواعيد ونتائج المباريات اليوم'}]);
  const requests=[];
