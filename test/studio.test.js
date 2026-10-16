@@ -11,7 +11,7 @@ import {atomic,securePath,zip} from '../lib/storage.js';
 import {status,validateSettings} from '../lib/model.js';
 import {identityReply} from '../lib/chat.js';
 import {buildConversationMessages,capConversationHistory,contextualSearchQuery,hasRecentWebContext,isSportsTimeFollowup,isWebSearchFollowup} from '../lib/chat-context.js';
-import {isDateQuestion,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults} from '../lib/web-search.js';
+import {isDateQuestion,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test('local model context stays small enough for memory-constrained devices',()=>{
  const settings=validateSettings({provider:'ollama',baseUrl:'http://127.0.0.1:11434',model:'qwen2.5:3b'});
@@ -29,6 +29,16 @@ test('Cloudflare model status avoids unsupported model listing requests',async()
 test('web search parser decodes safe DuckDuckGo links and snippets',()=>{
  const html='<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fsports.example%2Fmatch&amp;rut=abc"><b>مباراة</b> اليوم &amp; النتائج</a><a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fsports.example%2Fmatch">تفاصيل المباراة &amp; موعدها</a><a class="result__a" href="javascript:alert(1)">رابط غير آمن</a>';
  assert.deepEqual(parseSearchResults(html),[{title:'مباراة اليوم & النتائج',url:'https://sports.example/match',snippet:'تفاصيل المباراة & موعدها'}]);
+});
+test('web search falls back to Bing when DuckDuckGo is unavailable',async()=>{
+ const html='<li class="b_algo"><h2><a href="https://sports.example/today"><strong>مباريات</strong> اليوم</a></h2><p>مواعيد ونتائج المباريات اليوم</p></li>';
+ const result=parseBingSearchResults(html);
+ assert.deepEqual(result,[{title:'مباريات اليوم',url:'https://sports.example/today',snippet:'مواعيد ونتائج المباريات اليوم'}]);
+ const requests=[];
+ const results=await webSearch('مباريات اليوم',async url=>{requests.push(url);if(url.startsWith('https://html.duckduckgo.com/'))throw Error('network unavailable');return {ok:true,status:200,text:async()=>html}});
+ assert.equal(requests.length,2);
+ assert.match(requests[1],/^https:\/\/www\.bing\.com\/search\?/);
+ assert.deepEqual(results,result);
 });
 test('search intent adds local context to live-match queries without searching fixed dates',()=>{
  const result=prepareSearchQuery('وش مباريات اليوم؟',new Date('2026-10-16T00:00:00Z'));
