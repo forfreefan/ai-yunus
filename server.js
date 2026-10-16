@@ -120,7 +120,7 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
  const u=new URL(req.url,'http://'+host),route=u.pathname;
  if(!['GET','HEAD'].includes(req.method)&&!String(req.headers['content-type']).startsWith('application/json'))return json(res,415,{error:'JSON required'});
  if(route==='/api/auth/status'&&req.method==='GET'){
-  const user=sessionUser(req);return json(res,200,{lanMode:LAN_MODE,authRequired:AUTH_REQUIRED,hasAccounts:accounts.length>0,authenticated:Boolean(user),username:user?.username||null});
+  const user=sessionUser(req);return json(res,200,{lanMode:LAN_MODE,publicMode:PUBLIC_MODE,authRequired:AUTH_REQUIRED,hasAccounts:accounts.length>0,authenticated:Boolean(user),username:user?.username||null});
  }
  if(route==='/api/auth/register'&&req.method==='POST'){
   if(!LAN_MODE&&!PUBLIC_MODE&&!accounts.length)return json(res,404,{error:'تسجيل الحسابات مفعّل فقط عند تشغيل وضع شبكة Wi-Fi.'});

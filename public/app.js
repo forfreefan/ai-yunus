@@ -132,6 +132,7 @@ function renderAuthForm(){
  const registering=authMode==='register';
  $('authTitle').textContent=registering?'إنشاء حساب جديد':'تسجيل الدخول';
  $('authDescription').textContent=registering?'حسابك يحفظ محادثاتك ومشاريعك بعيدًا عن بقية المستخدمين.':'ادخل إلى محادثاتك ومشاريعك الخاصة.';
+ $('authSecurity').textContent=authInfo?.publicMode?'هذا الموقع متاح عبر الإنترنت. استخدم كلمة مرور قوية وفريدة، ولا تشاركها مع الآخرين.':authInfo?.lanMode?'الدخول متاح على شبكة محلية موثوقة فقط؛ لا تستخدم شبكة Wi-Fi عامة.':'استخدم كلمة مرور قوية وفريدة لحماية حسابك.';
  $('authSubmit').textContent=registering?'إنشاء الحساب':'دخول';
  $('authToggle').textContent=registering?'عندك حساب؟ سجّل الدخول':'ما عندك حساب؟ أنشئ حسابًا';
  $('authToggle').hidden=!authInfo?.hasAccounts;

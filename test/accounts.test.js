@@ -110,6 +110,7 @@ test('public hosting requires accounts, locks the server model and uses secure s
  assert.equal((await request('/api/auth/status','GET',undefined,undefined,'https://evil.example.test')).status,403);
  assert.equal((await request('/api/auth/status','GET',undefined,undefined,`http://${hostname}`)).status,403);
  assert.equal((await request('/api/chats')).status,401);
+ assert.equal((await request('/api/auth/status')).data.publicMode,true);
  const status=await request('/api/status');
  assert.equal(status.status,401);
  const first=await request('/api/auth/register','POST',{username:'ناصر',password:'كلمة مرور آمنة وطويلة 123'},undefined,`https://${hostname}`);
