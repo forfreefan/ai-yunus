@@ -133,8 +133,9 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
  for(const value of [...(process.env.YOUNES_ALLOWED_HOSTS||'').split(',').map(item=>item.trim()).filter(Boolean),process.env.RENDER_EXTERNAL_HOSTNAME||''])if(value)validHosts.add(value);
  if(!host||![...validHosts].some(value=>host===value||host===value+':'+PORT))return json(res,403,{error:'Invalid host'});
  const previewRead=req.method==='GET'&&/^\/api\/projects\/[^/]+\/preview\//.test(req.url);
- const origin=req.headers.origin,validOrigins=new Set([`${PUBLIC_MODE?'https':'http'}://${host}`]);if(!previewRead&&origin&&!validOrigins.has(origin))return json(res,403,{error:'Cross-origin request blocked'});
- if(!previewRead&&req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'Cross-site request blocked'});
+ const safeMethod=['GET','HEAD','OPTIONS'].includes(req.method);
+ const origin=req.headers.origin,validOrigins=new Set([`${PUBLIC_MODE?'https':'http'}://${host}`]);if(!safeMethod&&!previewRead&&origin&&!validOrigins.has(origin))return json(res,403,{error:'Cross-origin request blocked'});
+ if(!safeMethod&&!previewRead&&req.headers['sec-fetch-site']==='cross-site')return json(res,403,{error:'Cross-site request blocked'});
  const u=new URL(req.url,'http://'+host),route=u.pathname;
  if(!['GET','HEAD'].includes(req.method)&&!String(req.headers['content-type']).startsWith('application/json'))return json(res,415,{error:'JSON required'});
  if(route==='/api/auth/status'&&req.method==='GET'){

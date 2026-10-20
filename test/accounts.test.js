@@ -101,14 +101,16 @@ test('public hosting requires accounts, locks the server model and uses secure s
  t.after(async()=>{await stop();await fs.rm(temp,{recursive:true,force:true})});
  const headers={'Host':hostname};
  let ready=false;for(let i=0;i<120;i++){try{const response=await fetch(base+'/api/auth/status',{headers});if(response.ok){ready=true;break}}catch{}if(child.exitCode!==null)throw Error(output);await new Promise(resolve=>setTimeout(resolve,40))}assert.equal(ready,true,output);
- const request=async(route,method='GET',data,cookie,origin=null,host=hostname)=>{
-  const payload=data?JSON.stringify(data):undefined,result=await new Promise((resolve,reject)=>{const req=http.request(new URL(route,base),{method,headers:{Host:host,...(origin?{Origin:origin}:{}),...(payload?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})}},response=>{let text='';response.setEncoding('utf8');response.on('data',chunk=>text+=chunk);response.on('end',()=>resolve({status:response.statusCode,headers:response.headers,text}));});req.on('error',reject);req.end(payload)});
+ const request=async(route,method='GET',data,cookie,origin=null,host=hostname,fetchSite=null)=>{
+  const payload=data?JSON.stringify(data):undefined,result=await new Promise((resolve,reject)=>{const req=http.request(new URL(route,base),{method,headers:{Host:host,...(origin?{Origin:origin}:{}),...(fetchSite?{'Sec-Fetch-Site':fetchSite}:{}),...(payload?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})}},response=>{let text='';response.setEncoding('utf8');response.on('data',chunk=>text+=chunk);response.on('end',()=>resolve({status:response.statusCode,headers:response.headers,text}));});req.on('error',reject);req.end(payload)});
   let parsed={};try{parsed=JSON.parse(result.text)}catch{}
   return {status:result.status,data:parsed,setCookie:result.headers['set-cookie']?.[0]||''};
  };
  assert.equal((await request('/api/auth/status','GET',undefined,undefined,undefined,'not-younes.example.test')).status,403);
- assert.equal((await request('/api/auth/status','GET',undefined,undefined,'https://evil.example.test')).status,403);
- assert.equal((await request('/api/auth/status','GET',undefined,undefined,`http://${hostname}`)).status,403);
+ assert.equal((await request('/','GET',undefined,undefined,undefined,hostname,'cross-site')).status,200);
+ assert.equal((await request('/api/auth/status','GET',undefined,undefined,'https://evil.example.test')).status,200);
+ assert.equal((await request('/api/auth/status','GET',undefined,undefined,`http://${hostname}`)).status,200);
+ assert.equal((await request('/api/auth/register','POST',{username:'Blocked',password:'not-a-real-password'},undefined,'https://evil.example.test',hostname,'cross-site')).status,403);
  assert.equal((await request('/api/chats')).status,401);
  assert.equal((await request('/api/auth/status')).data.publicMode,true);
  const status=await request('/api/status');
