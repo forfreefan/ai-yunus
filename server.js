@@ -29,7 +29,9 @@ const ACCOUNT_FILE=path.join(DATA,'accounts.json');let accounts=[];
 try{const saved=JSON.parse(await fs.readFile(ACCOUNT_FILE,'utf8'));if(!Array.isArray(saved.accounts))throw Error('Invalid account store');accounts=saved.accounts}catch(error){if(error.code!=='ENOENT')throw error}
 const AUTH_REQUIRED=LAN_MODE||PUBLIC_MODE||accounts.length>0;
 const saveAccounts=()=>atomic(ACCOUNT_FILE,JSON.stringify({accounts}));
-const sessions=new Map(),authAttempts=new Map(),sessionLifetime=7*24*60*60*1000,sessionCookie='younes_session';
+const sessions=new Map(),authAttempts=new Map(),botAttempts=new Map(),sessionLifetime=7*24*60*60*1000,sessionCookie='younes_session';
+const BOT_RATE_WINDOW_MS=60*1000;
+const BOT_RATE_MAX=30;
 function getCookie(req,name){for(const part of String(req.headers.cookie||'').split(';')){const [key,...value]=part.trim().split('=');if(key===name)return value.join('=')}return ''}
 function sessionUser(req){const token=getCookie(req,sessionCookie),session=sessions.get(token);if(!session)return null;if(session.expiresAt<=Date.now()){sessions.delete(token);return null}session.expiresAt=Date.now()+sessionLifetime;return accounts.find(account=>account.id===session.userId)||null}
 function setSession(res,account){const token=crypto.randomBytes(32).toString('base64url');sessions.set(token,{userId:account.id,expiresAt:Date.now()+sessionLifetime});res.setHeader('Set-Cookie',`${sessionCookie}=${token}; HttpOnly; SameSite=Strict; Path=/${PUBLIC_MODE?'; Secure':''}; Max-Age=${sessionLifetime/1000}`)}
@@ -40,6 +42,12 @@ function hasValidBotKey(req){
  const expectedBytes=Buffer.from(BOT_API_KEY);
  const receivedBytes=Buffer.from(received);
  return expectedBytes.length===receivedBytes.length&&crypto.timingSafeEqual(expectedBytes,receivedBytes);
+}
+function allowBotAttempt(req){
+ const key=req.socket.remoteAddress||'unknown',now=Date.now();
+ const recent=(botAttempts.get(key)||[]).filter(time=>time>now-BOT_RATE_WINDOW_MS);
+ if(recent.length>=BOT_RATE_MAX){botAttempts.set(key,recent);return false}
+ recent.push(now);botAttempts.set(key,recent);return true;
 }
 function allowAuthAttempt(req){const key=req.socket.remoteAddress||'unknown',recent=(authAttempts.get(key)||[]).filter(time=>time>Date.now()-15*60*1000);if(recent.length>=10){authAttempts.set(key,recent);return false}recent.push(Date.now());authAttempts.set(key,recent);return true}
 const MODEL_ALLOWED_HOSTS=(process.env.YOUNES_MODEL_ALLOWED_HOSTS||'').split(',').map(host=>host.trim()).filter(Boolean);
@@ -116,7 +124,7 @@ async function agent(meta,prompt,controller){const root=projectDir(meta.id),job=
  finally{job.finishedAt=new Date().toISOString();meta.history.push({role:'user',content:prompt},{role:'assistant',content:job.answer||job.error});meta.history=meta.history.slice(-60);meta.updatedAt=new Date().toISOString();event(meta,'finish',{status:job.status,answer:job.answer,error:job.error,changes:job.changes});await saveMeta(meta);active.delete(meta.id)}
 }
 const json=(res,code,value)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value))};
-async function body(req){let n=0,chunks=[];for await(const c of req){n+=c.length;if(n>12*1024*1024)throw Error('Request exceeds 12 MB');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString()||'{}')}
+async function body(req,limit=12*1024*1024){let n=0,chunks=[];for await(const c of req){n+=c.length;if(n>limit)throw Error('Request exceeds the allowed size');chunks.push(c)}return JSON.parse(Buffer.concat(chunks).toString()||'{}')}
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon'};
 const staticRoutes=['/','/app.js','/builder.js','/style.css','/chat.css','/studio.css','/auth.css'];
 const server=http.createServer(async(req,res)=>{let lockedId;try{
@@ -155,7 +163,10 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
  if(route==='/api/bot/reply'&&req.method==='POST'){
   if(!BOT_API_KEY)return json(res,503,{error:'Bot API is not configured'});
   if(!hasValidBotKey(req))return json(res,401,{error:'Unauthorized'});
-  const input=await body(req),message=typeof input.message==='string'?input.message.trim():'';
+  const contentLength=Number(req.headers['content-length']||0);
+  if(Number.isFinite(contentLength)&&contentLength>64*1024)return json(res,413,{error:'Bot request is too large'});
+  if(!allowBotAttempt(req))return json(res,429,{error:'Too many bot requests'});
+  const input=await body(req,64*1024),message=typeof input.message==='string'?input.message.trim():'';
   if(!message||message.length>4000)return json(res,400,{error:'message must contain 1-4000 characters'});
   const context=typeof input.context==='string'?input.context.trim().slice(0,500):'Lammh post';
   const identity=identityReply(message);
