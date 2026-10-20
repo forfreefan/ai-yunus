@@ -20,3 +20,5 @@ services:
         sync: false
       - key: YOUNES_MODEL
         value: "@cf/qwen/qwen3-30b-a3b-fp8"
+      - key: YOUNES_BOT_API_KEY
+        sync: false
