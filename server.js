@@ -6,7 +6,7 @@ import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {atomic,securePath,tree,readText,writeText,search,zip,ignored} from './lib/storage.js';
 import {validateSettings,status,completion,chatCompletion,summarizeConversation} from './lib/model.js';
-import {webSearch,isDateQuestion,needsWebSearch,isSportsScheduleQuery,isUnhelpfulSearchReply,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults} from './lib/web-search.js';
+import {webSearch,isDateQuestion,shouldSearchWeb,isSportsScheduleQuery,isUnhelpfulSearchReply,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults} from './lib/web-search.js';
 import {identityReply} from './lib/chat.js';
 import {buildConversationMessages,capConversationHistory,contextualSearchQuery,hasRecentWebContext,isSportsTimeFollowup,isWebSearchFollowup} from './lib/chat-context.js';
 import {createAccount,findAccount,validateUsername,verifyAccount} from './lib/accounts.js';
@@ -172,7 +172,7 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
   const identity=identityReply(message);
   const dateOnly=isDateQuestion(message);
   const accountAnalysisIntent=/account\s+analysis|\u0637\u0644\u0628\s+\u062a\u062d\u0644\u064a\u0644|\u062a\u062d\u0644\u064a\u0644\s+\u062d\u0633\u0627\u0628/iu.test(message);
-  const searchIntent=!dateOnly&&!accountAnalysisIntent&&needsWebSearch(message);
+  const searchIntent=!dateOnly&&!accountAnalysisIntent&&shouldSearchWeb(message);
   let webResults=[];
   let searchUnavailable=false;
   if(searchIntent){
@@ -235,7 +235,7 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
   let chat=b.chatId?findChat(b.chatId,userId):legacyChat(userId);if(b.chatId&&!chat)throw Error('المحادثة غير موجودة');if(!chat){chat=newChat(userId);chats=[chat,...chats]}
   if(chatBusy.has(chat.id))return json(res,409,{error:'انتظر اكتمال الرد الحالي'});chatBusy.add(chat.id);
   try{
-   const message=b.message.trim(),autoSearch=needsWebSearch(message),dateOnly=isDateQuestion(message)&&!autoSearch,continuesSearch=isWebSearchFollowup(message)&&hasRecentWebContext(chat.history);
+   const message=b.message.trim(),autoSearch=shouldSearchWeb(message),dateOnly=isDateQuestion(message)&&!autoSearch,continuesSearch=isWebSearchFollowup(message)&&hasRecentWebContext(chat.history);
    let searchRequested=!dateOnly&&(autoSearch||continuesSearch),searchUnavailable=false,webResults=[];
    if(searchRequested){const search=await tryWebSearch(continuesSearch?contextualSearchQuery(message,chat.history):message);webResults=search.results;searchUnavailable=Boolean(search.error)}
    const identity=identityReply(message),systemPrompt=`أنت يونس، مساعد ذكي وودود تتحدث العربية السعودية البيضاء بطلاقة وطبيعية، من دون مبالغة أو تكلّف. إذا سُئلت عن اسمك فأجب بصيغة المتكلم: «اسمي يونس»، ولا تقل للمستخدم «أنت يونس». التاريخ والوقت الآن بتوقيت الرياض: ${currentDate()}. افهم السؤال الحالي بالرجوع إلى سياق المحادثة وملخصها، واربط الضمائر والعبارات المختصرة بآخر موضوع مناسب. إذا كان السؤال متابعةً لبحث سابق فاستخدم نتائجه ومصادره، ولا تطلب من المستخدم إعادة معلومات سبق أن ذكرها. جاوب بوضوح وبالقدر المناسب للسؤال، واستخدم لغة المستخدم إذا فضّلها. رتّب الشرح بعناوين أو نقاط عند الحاجة فقط، واكتب الأكواد داخل كتل واضحة. إذا كان الطلب غامضًا فاسأل سؤالًا محددًا، وإذا لم تعرف معلومة فقل ذلك ولا تخترع حقائق أو مصادر. اشرح الأمور الصعبة ببساطة وراعِ سياق المحادثة من دون تكرار أو حشو. كن محترمًا ومتعاطفًا وعمليًا. أنت مساعد محادثة فقط ولا تدّعِ تنفيذ إجراء خارج المحادثة.${webResults.length?'\n\nأجريت بحثًا مباشرًا وهذه نتائجه. لا تقل أبدًا إنك لا تستطيع البحث أو الوصول للإنترنت، ولا تعتذر بدل الإجابة. استخرج جوابًا طبيعيًا وموجزًا من المقتطفات المتاحة، ولا تضف معلومات غير موجودة فيها. إذا لم تتضمن النتائج جوابًا كافيًا، قل بوضوح إن النتائج المتاحة لا تحسم النقطة المطلوبة:\n'+JSON.stringify(webResults):''}${searchUnavailable?'\n\nتعذّر البحث المباشر في هذه الرسالة. لا تخمّن معلومات حديثة أو نتائج مباشرة؛ وضّح باختصار أنك لا تستطيع التحقق منها الآن، وقدّم أي سياق عام موثوق فقط.':''}`;
