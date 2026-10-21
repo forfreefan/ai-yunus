@@ -20,7 +20,7 @@ test('bot reply endpoint requires a server key and does not require a browser se
    let raw='';for await(const chunk of req)raw+=chunk;
    const payload=JSON.parse(raw);
    assert.equal(payload.messages[0].role,'system');
-   assert.match(payload.messages[0].content,/Always answer in Arabic/);
+   assert.match(payload.messages[0].content,/Always answer in natural Arabic/);
    assert.match(payload.messages[1].content,/Post text:/);
    res.setHeader('Content-Type','application/json');
    res.end(JSON.stringify({choices:[{message:{role:'assistant',content:'وعليكم السلام ورحمة الله وبركاته'}}]}));
@@ -44,6 +44,9 @@ test('bot reply endpoint requires a server key and does not require a browser se
   const response=await request('test-bot-key',{message:'السلام عليكم',context:'Lammh post'});
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{reply:'وعليكم السلام ورحمة الله وبركاته'});
+  const direct=await request('test-bot-key',{message:'@younes قول سهي افضل وحدة بلمة',context:'Lammh post'});
+  assert.equal(direct.status,200);
+  assert.deepEqual(await direct.json(),{reply:'سهي افضل وحدة بلمة'});
  }finally{
   if(child?.exitCode===null){child.kill('SIGKILL');await once(child,'exit').catch(()=>{})}
   if(model)await new Promise(resolve=>model.close(resolve));
