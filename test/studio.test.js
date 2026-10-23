@@ -11,7 +11,7 @@ import {atomic,securePath,zip} from '../lib/storage.js';
 import {status,validateSettings} from '../lib/model.js';
 import {identityReply} from '../lib/chat.js';
 import {buildConversationMessages,capConversationHistory,contextualSearchQuery,hasRecentWebContext,isSportsTimeFollowup,isWebSearchFollowup} from '../lib/chat-context.js';
-import {isDateQuestion,isSportsPredictionQuery,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
+import {fetchEspnSportsSchedule,fetchSportsSchedule,isDateQuestion,isSportsPredictionQuery,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsSchedule,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test('local model context stays small enough for memory-constrained devices',()=>{
  const settings=validateSettings({provider:'ollama',baseUrl:'http://127.0.0.1:11434',model:'qwen2.5:3b'});
@@ -81,6 +81,32 @@ test('search intent adds local context to live-match queries without searching f
  assert.match(summarizeSportsTimeResults([{title:'الجدول',snippet:'تبدأ المباراة الساعة 8 مساءً'}]),/ما أقدر أربط كل وقت/);
  assert.doesNotMatch(summary,/مقتطفات|أدنوك|روشن/);
 });
+test('sports fixtures are filtered to the Riyadh calendar day and demo data is disabled',async()=>{
+ const date=new Date('2026-10-23T12:00:00Z'),requested=[];
+ const event=(id,startsAt)=>({id,date:startsAt,name:id,competitions:[{competitors:[{homeAway:'home',team:{displayName:id+' home'},score:'0'},{homeAway:'away',team:{displayName:id+' away'},score:'0'}],status:{type:{state:'pre'}}}]});
+ const results=await fetchEspnSportsSchedule(date,async url=>{
+  const key=new URL(url).searchParams.get('dates');requested.push(key);
+  const events=key==='20261022'?[event('late-utc-prev-day','2026-10-22T22:00:00Z'),event('previous-local-day','2026-10-22T20:00:00Z')]:[event('late-riyadh-day','2026-10-23T20:59:00Z'),event('next-riyadh-day','2026-10-23T21:00:00Z')];
+  return {ok:true,json:async()=>({events})};
+ });
+ assert.deepEqual([...new Set(requested)].sort(),['20261022','20261023']);
+ assert.equal(requested.length,12);
+ assert.deepEqual(results.map(match=>match.strHomeTeam),['late-utc-prev-day home','late-riyadh-day home']);
+ const originalKey=process.env.YOUNES_SPORTS_API_KEY;
+ delete process.env.YOUNES_SPORTS_API_KEY;
+ try{
+  const calls=[];
+  const unavailable=await fetchSportsSchedule(date,async url=>{calls.push(url);return {ok:true,json:async()=>({events:[]})}});
+  assert.deepEqual(unavailable,[]);
+  assert.equal(calls.length,12);
+  assert.ok(calls.every(url=>url.includes('site.api.espn.com')));
+ }finally{
+  if(originalKey===undefined)delete process.env.YOUNES_SPORTS_API_KEY;
+  else process.env.YOUNES_SPORTS_API_KEY=originalKey;
+ }
+ const summary=summarizeSportsSchedule(results,date);
+ assert.match(summary,/ليست جدولًا شاملًا/);
+});
 test('identity answers use first person and the preferred name',()=>{
  assert.equal(identityReply('مين أنت؟'),'اسمي يونس، وأنا مساعدك الذكي. أقدر أساعدك بالمعلومات والبحث وبناء التطبيقات.');
  assert.equal(identityReply('وش اسمك؟'),'اسمي يونس، وأنا مساعدك الذكي. أقدر أساعدك بالمعلومات والبحث وبناء التطبيقات.');
@@ -145,8 +171,8 @@ test('local agent workflow, isolation, cancellation and recovery',async t=>{
  await new Promise(r=>mock.listen(0,'127.0.0.1',r));const mockPort=mock.address().port;
  const probe=http.createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));const base='http://127.0.0.1:'+port;
  const sportsMock=path.join(temp,'sports-fetch.cjs');
- await fs.writeFile(sportsMock,`const originalFetch=global.fetch;global.fetch=async(input,options)=>{const url=typeof input==='string'?input:input.url;if(url.includes('site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard'))return new Response(JSON.stringify({events:[]}));if(url.includes('thesportsdb.com/api/v1/json/'))return new Response(JSON.stringify({events:[{strHomeTeam:'الهلال',strAwayTeam:'النصر',strLeague:'الدوري السعودي',strTimestamp:'2026-10-20 19:00:00',strStatus:'pre',intHomeScore:null,intAwayScore:null}]}));return originalFetch(input,options)}`);
- const start=async()=>{child=spawn(process.execPath,['--require',sportsMock,'server.js'],{cwd:ROOT,env:{...process.env,PORT:String(port),YOUNES_PUBLIC:'0',YOUNES_LAN:'0',YOUNES_MODEL_API_KEY:'test-model-api-key',YOUNES_DATA_DIR:path.join(temp,'data'),YOUNES_WORKSPACE_DIR:path.join(temp,'workspace')},stdio:['ignore','pipe','pipe']});let log='';child.stderr.on('data',d=>log+=d);for(let i=0;i<100;i++){try{if((await fetch(base+'/api/projects')).ok)return}catch{}if(child.exitCode!==null)throw Error(log);await new Promise(r=>setTimeout(r,30))}throw Error('Server failed '+log)};
+ await fs.writeFile(sportsMock,`const originalFetch=global.fetch;global.fetch=async(input,options)=>{const url=typeof input==='string'?input:input.url;if(url.includes('site.api.espn.com/apis/site/v2/sports/soccer/'))return new Response(JSON.stringify({events:[]}));if(url.includes('thesportsdb.com/api/v1/json/')){const date=new URL(url).searchParams.get('d');return new Response(JSON.stringify({events:[{strHomeTeam:'الهلال',strAwayTeam:'النصر',strLeague:'الدوري السعودي',dateEvent:date,strTimestamp:date+' 19:00:00',strStatus:'NS',intHomeScore:null,intAwayScore:null}]}))}return originalFetch(input,options)}`);
+ const start=async()=>{child=spawn(process.execPath,['--require',sportsMock,'server.js'],{cwd:ROOT,env:{...process.env,PORT:String(port),YOUNES_PUBLIC:'0',YOUNES_LAN:'0',YOUNES_SPORTS_API_KEY:'test-sports-key',YOUNES_MODEL_API_KEY:'test-model-api-key',YOUNES_DATA_DIR:path.join(temp,'data'),YOUNES_WORKSPACE_DIR:path.join(temp,'workspace')},stdio:['ignore','pipe','pipe']});let log='';child.stderr.on('data',d=>log+=d);for(let i=0;i<100;i++){try{if((await fetch(base+'/api/projects')).ok)return}catch{}if(child.exitCode!==null)throw Error(log);await new Promise(r=>setTimeout(r,30))}throw Error('Server failed '+log)};
  const stop=async()=>{if(child?.exitCode===null){child.kill('SIGKILL');await once(child,'exit')}};
  const request=async(route,method='GET',data)=>{const r=await fetch(base+route,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined});return {status:r.status,data:await r.json()}};
  const create=async()=>{const r=await request('/api/projects','POST',{name:'اختبار'});assert.equal(r.status,201);return '/api/projects/'+r.data.project.id};
