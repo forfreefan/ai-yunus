@@ -20,7 +20,8 @@ test('bot reply endpoint requires a server key and does not require a browser se
    let raw='';for await(const chunk of req)raw+=chunk;
    const payload=JSON.parse(raw);
    assert.equal(payload.messages[0].role,'system');
-   assert.match(payload.messages[0].content,/Always answer in natural Arabic/);
+   assert.match(payload.messages[0].content,/افهم أولًا، ثم أجب/);
+   assert.match(payload.messages[0].content,/لا تصحح أسماء الأشخاص/);
    assert.match(payload.messages[1].content,/Post text:/);
    res.setHeader('Content-Type','application/json');
    res.end(JSON.stringify({choices:[{message:{role:'assistant',content:'وعليكم السلام ورحمة الله وبركاته'}}]}));
