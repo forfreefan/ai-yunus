@@ -11,7 +11,7 @@ import {atomic,securePath,zip} from '../lib/storage.js';
 import {status,validateSettings} from '../lib/model.js';
 import {identityReply} from '../lib/chat.js';
 import {buildConversationMessages,capConversationHistory,contextualSearchQuery,hasRecentWebContext,isSportsTimeFollowup,isWebSearchFollowup} from '../lib/chat-context.js';
-import {isDateQuestion,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
+import {isDateQuestion,isSportsPredictionQuery,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test('local model context stays small enough for memory-constrained devices',()=>{
  const settings=validateSettings({provider:'ollama',baseUrl:'http://127.0.0.1:11434',model:'qwen2.5:3b'});
@@ -68,6 +68,10 @@ test('search intent adds local context to live-match queries without searching f
  assert.equal(isDateQuestion('وش تاريخ اليوم؟'),true);
  assert.equal(needsWebSearch('وش تاريخ اليوم؟'),false);
  assert.equal(isSportsScheduleQuery('وش مباريات اليوم؟'),true);
+ assert.equal(isSportsScheduleQuery('توقعك للمباراة؟'),false);
+ assert.equal(isSportsPredictionQuery('توقعك للمباراة؟'),true);
+ assert.equal(needsWebSearch('توقعك للمباراة؟'),false);
+ assert.equal(needsWebSearch('وش نتيجة المباراة الآن؟'),true);
  const summary=summarizeSportsResults([{title:'مباريات اليوم',snippet:'مباريات الجمعة 16 أكتوبر 2026: أدنوك الظفرة-يونايتد وبني ياس-الوصل، روشن القادسية-أبها. جدول مباريات اليوم: الجولة 10-2026 اليوم 14، موعد اللقاء',url:'https://sports.example'}],'الجمعة 16 أكتوبر 2026');
  assert.match(summary,/الظفرة × يونايتد/);
  assert.match(summary,/بني ياس × الوصل/);

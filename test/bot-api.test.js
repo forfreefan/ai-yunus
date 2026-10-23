@@ -12,13 +12,14 @@ const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 test('bot reply endpoint requires a server key and does not require a browser session',async t=>{
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'younes-bot-'));
- let model;
+ let model,lastMessages;
  let child;
  try{
   model=http.createServer(async(req,res)=>{
    assert.equal(req.headers.authorization,'Bearer test-model-api-key');
    let raw='';for await(const chunk of req)raw+=chunk;
    const payload=JSON.parse(raw);
+   lastMessages=payload.messages;
    assert.equal(payload.messages[0].role,'system');
    assert.match(payload.messages[0].content,/افهم أولًا، ثم أجب/);
    assert.match(payload.messages[0].content,/لا تصحح أسماء الأشخاص/);
@@ -48,6 +49,14 @@ test('bot reply endpoint requires a server key and does not require a browser se
   const direct=await request('test-bot-key',{message:'@younes قول سهي افضل وحدة بلمة',context:'Lammh post'});
   assert.equal(direct.status,200);
   assert.deepEqual(await direct.json(),{reply:'سهي افضل وحدة بلمة'});
+  const opinion=await request('test-bot-key',{message:'@younes توقعك للمباراة؟',context:'Lammh post'});
+  assert.equal(opinion.status,200);
+  assert.match(lastMessages[0].content,/أجب عن الرأي مباشرة ولا تستبدله بمعلومة جانبية أو جدول/);
+  assert.match(lastMessages[1].content,/توقعك للمباراة/);
+  const contest=await request('test-bot-key',{message:'@younes وش رايك نسوي مسابقة؟',context:'Lammh post'});
+  assert.equal(contest.status,200);
+  assert.match(lastMessages[0].content,/لا ترد بقائمة شروط أو نصائح رسمية/);
+  assert.match(lastMessages[1].content,/وش رايك نسوي مسابقة/);
  }finally{
   if(child?.exitCode===null){child.kill('SIGKILL');await once(child,'exit').catch(()=>{})}
   if(model)await new Promise(resolve=>model.close(resolve));
