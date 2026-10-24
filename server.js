@@ -206,6 +206,7 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
   const messageForModel=removeBotMention(message);
   const directSpeech=directSpeechRequest(message);
   const accountAnalysisIntent=/account\s+analysis|\u0637\u0644\u0628\s+\u062a\u062d\u0644\u064a\u0644|\u062a\u062d\u0644\u064a\u0644\s+\u062d\u0633\u0627\u0628/iu.test(messageForModel);
+  const detailedInformationIntent=isSportsScheduleQuery(messageForModel);
   const searchIntent=!dateOnly&&!accountAnalysisIntent&&!directSpeech&&shouldSearchWeb(messageForModel);
    let webResults=[],sportsEvents=[];
   let searchUnavailable=false;
@@ -257,7 +258,7 @@ const server=http.createServer(async(req,res)=>{let lockedId;try{
    if(!reply||genericReply&&!searchIntent){
     return json(res,502,{error:'AI returned an unhelpful reply'});
    }
-   reply=reply.trim().slice(0,accountAnalysisIntent?700:240);
+   reply=reply.trim().slice(0,accountAnalysisIntent||detailedInformationIntent?2400:240);
    if(!reply)return json(res,502,{error:'AI returned an empty reply'});
    return json(res,200,{reply});
   }catch(error){
