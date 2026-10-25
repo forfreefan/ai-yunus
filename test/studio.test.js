@@ -11,7 +11,7 @@ import {atomic,securePath,zip} from '../lib/storage.js';
 import {status,validateSettings} from '../lib/model.js';
 import {identityReply} from '../lib/chat.js';
 import {buildConversationMessages,capConversationHistory,contextualSearchQuery,hasRecentWebContext,isSportsTimeFollowup,isWebSearchFollowup} from '../lib/chat-context.js';
-import {fetchEspnSportsSchedule,fetchSportsSchedule,isDateQuestion,isSportsPredictionQuery,isSportsScheduleQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsSchedule,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
+import {fetchEspnSportsSchedule,fetchSportsSchedule,isDateQuestion,isSportsPredictionQuery,isSportsScheduleQuery,isSportsStatsQuery,isUnhelpfulSearchReply,needsWebSearch,parseBingSearchResults,parseSearchResults,prepareSearchQuery,summarizeSportsResults,summarizeSportsSchedule,summarizeSportsTimeResults,summarizeWebResults,webSearch} from '../lib/web-search.js';
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 test('local model context stays small enough for memory-constrained devices',()=>{
  const settings=validateSettings({provider:'ollama',baseUrl:'http://127.0.0.1:11434',model:'qwen2.5:3b'});
@@ -68,6 +68,12 @@ test('search intent adds local context to live-match queries without searching f
  assert.equal(isDateQuestion('وش تاريخ اليوم؟'),true);
  assert.equal(needsWebSearch('وش تاريخ اليوم؟'),false);
  assert.equal(isSportsScheduleQuery('وش مباريات اليوم؟'),true);
+ assert.equal(isSportsStatsQuery('أبي إحصائيات اللاعب مبابي'),true);
+ assert.equal(isSportsStatsQuery('وش أرقام سالم الدوسري؟'),true);
+ assert.equal(isSportsStatsQuery('كم هدف رونالدو؟'),true);
+ assert.equal(isSportsStatsQuery('مستوى اللاعب هذا الموسم؟'),true);
+ assert.equal(needsWebSearch('أبي إحصائيات مبابي'),true);
+ assert.match(prepareSearchQuery('أبي إحصائيات مبابي'),/player statistics/);
  assert.equal(isSportsScheduleQuery('توقعك للمباراة؟'),false);
  assert.equal(isSportsPredictionQuery('توقعك للمباراة؟'),true);
  assert.equal(needsWebSearch('توقعك للمباراة؟'),false);
