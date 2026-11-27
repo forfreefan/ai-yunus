@@ -1,0 +1,11 @@
+.data
+workspace
+models
+runtime
+node_modules
+.git
+.env
+*.log
+test
+README*
+start-*.bat

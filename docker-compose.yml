@@ -1,0 +1,67 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "4173"
+      YOUNES_PUBLIC: "1"
+      YOUNES_ALLOWED_HOSTS: ${YOUNES_DOMAIN:?Set YOUNES_DOMAIN in .env}
+      YOUNES_DATA_DIR: /data
+      YOUNES_WORKSPACE_DIR: /workspace
+      YOUNES_MODEL_PROVIDER: ollama
+      YOUNES_MODEL_URL: http://ollama:11434
+      YOUNES_MODEL_ALLOWED_HOSTS: ollama
+      YOUNES_MODEL: ${YOUNES_MODEL:-qwen2.5:3b}
+    volumes:
+      - younes_data:/data
+      - younes_workspace:/workspace
+    depends_on:
+      ollama:
+        condition: service_healthy
+    expose:
+      - "4173"
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: 24h
+      OLLAMA_NUM_PARALLEL: "1"
+      YOUNES_MODEL: ${YOUNES_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "ollama serve & server_pid=$$!; until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull \"$$YOUNES_MODEL\" || { kill $$server_pid; wait $$server_pid; exit 1; }; wait $$server_pid"
+    volumes:
+      - ollama_data:/root/.ollama
+    expose:
+      - "11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20m
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      YOUNES_DOMAIN: ${YOUNES_DOMAIN:?Set YOUNES_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/oci/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  younes_data:
+  younes_workspace:
+  ollama_data:
+  caddy_data:
+  caddy_config:
